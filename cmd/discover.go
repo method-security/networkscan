@@ -437,7 +437,15 @@ func (a *NetworkScan) InitDiscoverCommand() {
 				return
 			}
 			// Generate the config
+			probeP256, err := cmd.Flags().GetBool("probe-p256")
+			if err != nil {
+				a.OutputSignal.AddError(err)
+				return
+			}
 			config := getDiscoverTLSConfig(targets, timeout, ja4s, jarmFlag, ja4x)
+			if probeP256 {
+				config.ProbeP256 = &probeP256
+			}
 
 			// Generate the report
 			report, err := discover.GetTLSInfo(cmd.Context(), config)
@@ -450,6 +458,7 @@ func (a *NetworkScan) InitDiscoverCommand() {
 	}
 	discoverTLSCmd.Flags().StringSlice("targets", []string{}, "List of target addresses (IP:port or hostname:port) to analyze TLS configuration")
 	discoverTLSCmd.Flags().Int("timeout", 30, "Timeout in seconds for each TLS handshake attempt")
+	discoverTLSCmd.Flags().Bool("probe-p256", false, "Record a P-256-only key exchange attempt for each of TLS 1.2 and 1.3")
 	discoverTLSCmd.Flags().Bool("ja4s", false, "Compute JA4S server-side TLS fingerprint")
 	discoverTLSCmd.Flags().Bool("jarm", false, "Compute JARM 10-probe TLS fingerprint")
 	discoverTLSCmd.Flags().Bool("ja4x", false, "Compute JA4X X.509 certificate fingerprint for each certificate")

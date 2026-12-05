@@ -184,24 +184,14 @@ func scanTLSConfiguration(ctx context.Context, targetAddress, serverName string,
 		fernVersion := tlsVersionToString(version)
 		cipherSuites := probeTLSVersion(ctx, targetAddress, serverName, version, config)
 
-		if len(cipherSuites) > 0 {
-			versionSupport = append(versionSupport, &discoverfern.TlsVersionSupport{
-				Version:      fernVersion,
-				Supported:    true,
-				CipherSuites: cipherSuites,
-			})
-		} else {
-			versionSupport = append(versionSupport, &discoverfern.TlsVersionSupport{
-				Version:   fernVersion,
-				Supported: false,
-			})
+		support := &discoverfern.TlsVersionSupport{
+			Version: fernVersion, Supported: len(cipherSuites) > 0, CipherSuites: cipherSuites,
 		}
+		if config.ProbeP256 != nil && *config.ProbeP256 && version >= tls.VersionTLS12 {
+			support.KeyExchangeProbe = probeP256(ctx, targetAddress, serverName, version, tlsTimeout)
+		}
+		versionSupport = append(versionSupport, support)
 	}
-
-	// Extract supported elliptic curves (only available for successful connections)
-	var supportedCurves []string
-	// Note: Go's crypto/tls doesn't expose the server's supported curves directly
-	// We can only see what was negotiated
 
 	var ja4sFingerprint *string
 	if config.Ja4S != nil && *config.Ja4S {
@@ -223,11 +213,42 @@ func scanTLSConfiguration(ctx context.Context, targetAddress, serverName string,
 		CompressionEnabled:           compressionEnabled,
 		SecureRenegotiationSupported: secureRenegotiation,
 		VersionSupport:               versionSupport,
-		SupportedEllipticCurves:      supportedCurves,
+		NegotiatedGroupId:            negotiatedGroupID(defaultState),
 		Certificates:                 certificates,
 		Ja4SFingerprint:              ja4sFingerprint,
 		JarmFingerprint:              jarmFingerprint,
 	}, errors
+}
+
+// negotiatedGroupID returns the IANA NamedGroup ID, absent for legacy RSA key exchange.
+func negotiatedGroupID(state tls.ConnectionState) *int {
+	if state.CurveID == 0 {
+		return nil
+	}
+	id := int(state.CurveID)
+	return &id
+}
+
+func probeP256(ctx context.Context, address, serverName string, version uint16, timeout time.Duration) *discoverfern.TlsKeyExchangeProbe {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	probe := &discoverfern.TlsKeyExchangeProbe{OfferedGroupId: int(tls.CurveP256)}
+	conn, err := dialTLS(ctx, address, &tls.Config{
+		ServerName: serverName, InsecureSkipVerify: true,
+		MinVersion: version, MaxVersion: version,
+		CurvePreferences: []tls.CurveID{tls.CurveP256},
+	}, timeout)
+	if err != nil {
+		message := err.Error()
+		probe.Error = &message
+		return probe
+	}
+	state := conn.ConnectionState()
+	_ = conn.Close()
+	probe.NegotiatedGroupId = negotiatedGroupID(state)
+	suite := convertCipherSuiteToEnum(state.CipherSuite)
+	probe.NegotiatedCipherSuite = &suite
+	return probe
 }
 
 // probeTLSVersion probes a specific TLS version and returns all supported cipher suites for that version.
