@@ -280,7 +280,11 @@ Retrieve and analyze the TLS configuration and certificate details for one or mo
 #### Usage
 ```bash
 networkscan discover tls --targets 127.0.0.1:443,example.com:443
+networkscan discover tls --targets example.com:443 --probe-p256
 ```
+
+The default handshake records the negotiated IANA group in `tlsConfiguration.negotiatedGroupId`. With `--probe-p256`, the TLS 1.2 and 1.3 entries in `versionSupport` also include a `keyExchangeProbe`. A negotiated group ID of 23 confirms P-256. Failed attempts retain their handshake error for interpretation downstream.
+
 
 #### Help Text
 ```bash

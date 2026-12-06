@@ -89,13 +89,23 @@ types:
       ja4xFingerprint:
         type: optional<string>
         docs: JA4X X.509 certificate fingerprint (SHA-256 of issuer, subject, and public key info, each truncated to 12 hex chars)
+  TlsKeyExchangeProbe:
+    properties:
+      offeredGroupId: integer
+      negotiatedGroupId: optional<integer>
+      negotiatedCipherSuite: optional<CipherSuite>
+      error: optional<string>
   TlsVersionSupport:
     properties:
       version: TlsVersion
+      keyExchangeProbe: optional<TlsKeyExchangeProbe>
       supported: boolean
       cipherSuites: optional<list<CipherSuite>> # Only populated if supported=true
   TlsConfiguration:
     properties:
+      negotiatedGroupId:
+        type: optional<integer>
+        docs: IANA NamedGroup ID from the default handshake, when a group was negotiated.
       negotiatedVersion: TlsVersion
       negotiatedCipherSuite: CipherSuite
       compressionEnabled: boolean
@@ -123,6 +133,7 @@ types:
     properties:
       targets: list<string>
       timeout: integer
+      probeP256: optional<boolean>
       ja4s:
         type: optional<boolean>
         docs: When true, compute the JA4S server-side TLS fingerprint for each target
