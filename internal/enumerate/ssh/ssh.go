@@ -50,7 +50,7 @@ func (s *LibraryEnumerateSSH) EnumerateTarget(ctx context.Context, target string
 	defer func() { _ = conn.Close() }()
 
 	// DialContext does not bound subsequent reads: set a deadline and close on cancellation.
-	if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
+	if err := conn.SetDeadline(time.Now().Add(30 * time.Second)); err != nil {
 		errors = append(errors, err.Error())
 		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
 	}

@@ -135,7 +135,7 @@ func passwordAuthSupported(ctx context.Context, target string) (*bool, error) {
 
 	config := &ssh.ClientConfig{
 		User:            "test",
-		Timeout:         10 * time.Second,
+		Timeout:         30 * time.Second,
 		Auth:            []ssh.AuthMethod{ssh.Password("test")},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	}
