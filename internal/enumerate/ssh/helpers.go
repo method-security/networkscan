@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -14,7 +15,6 @@ import (
 	// External
 	commonprotocolfern "github.com/Method-Security/networkscan/generated/go/common/protocol"
 	"github.com/Method-Security/networkscan/internal/netdial"
-	svc1log "github.com/palantir/witchcraft-go-logging/wlog/svclog/svc1log"
 	ssh "golang.org/x/crypto/ssh"
 )
 
@@ -128,75 +128,51 @@ func setAlgorithmCapabilities(info *commonprotocolfern.SshServerInfo, kex *kexIn
 	info.StrictKexSupported = &strict
 }
 
-// passwordAuthSupported performs a password fallback check on the target.
-func passwordAuthSupported(ctx context.Context, target string) (*bool, error) {
-	// Initialize
-	log := svc1log.FromContext(ctx)
+// advertisedAuthMethods asks which methods may continue for username "method".
+// x/crypto/ssh sends "none" first. The callback captures the structured response
+// and aborts before any credential method; no session or command is requested.
+func advertisedAuthMethods(ctx context.Context, target string) ([]commonprotocolfern.SshAuthMethod, error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	conn, err := netdial.DialContext(ctx, "tcp", target)
+	if err != nil {
+		return nil, fmt.Errorf("connect for SSH authentication discovery: %w", err)
+	}
+	defer func() { _ = conn.Close() }()
+	deadline, _ := ctx.Deadline()
+	if err := conn.SetDeadline(deadline); err != nil {
+		return nil, err
+	}
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
 
+	discoveryComplete := errors.New("SSH authentication methods collected")
+	var methods []commonprotocolfern.SshAuthMethod
 	config := &ssh.ClientConfig{
-		User:            "test",
-		Timeout:         30 * time.Second,
-		Auth:            []ssh.AuthMethod{ssh.Password("test")},
+		User:            "method",
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+		// Auth stays empty: never configure a password, public key, or interactive response.
+		AuthCallback: func(auth *ssh.ClientAuthContext) (ssh.AuthMethod, error) {
+			if auth.AllowedMethods == nil {
+				// A transport/protocol error provides no method list. Let the
+				// library return its original error rather than claiming discovery.
+				return nil, nil
+			}
+			methods = extractAlgorithms(map[string]commonprotocolfern.SshAuthMethod{
+				"password":  commonprotocolfern.SshAuthMethodPassword,
+				"publickey": commonprotocolfern.SshAuthMethodPublicKey,
+			}, auth.AllowedMethods)
+			return nil, discoveryComplete
+		},
 	}
-
-	log.Debug("Attempting to connect to %s", svc1log.SafeParam("target", target))
-	conn, err := netdial.DialContext(ctx, "tcp", target, netdial.WithTimeout(config.Timeout))
-	if err == nil && config.Timeout > 0 {
-		_ = conn.SetDeadline(time.Now().Add(config.Timeout))
+	client, _, _, err := ssh.NewClientConn(conn, target, config)
+	if client != nil {
+		// The server accepted "none". Disconnect without opening any channel;
+		// no password/public-key method was advertised, so leave those unset.
+		_ = client.Close()
 	}
-	if conn != nil {
-		defer func() { _ = conn.Close() }()
-		stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
-		defer stop()
+	if errors.Is(err, discoveryComplete) || err == nil {
+		return methods, nil
 	}
-	var client *ssh.Client
-	if err == nil {
-		clientConn, chans, reqs, clientErr := ssh.NewClientConn(conn, target, config)
-		if clientErr != nil {
-			_ = conn.Close()
-			err = clientErr
-		} else {
-			// Keep the deadline for the authentication probe session.
-			client = ssh.NewClient(clientConn, chans, reqs)
-		}
-	}
-	if err != nil {
-		if strings.Contains(err.Error(), "no supported methods remain") && strings.Contains(err.Error(), "password") {
-			log.Error("Password support but username/password not correct for %s", svc1log.SafeParam("error", err.Error()))
-			fallback := true
-			return &fallback, fmt.Errorf("password support but username/password not correct for %s: %w", target, err)
-		}
-		log.Error("Failed to connect to %s", svc1log.SafeParam("error", err.Error()))
-		return nil, fmt.Errorf("failed to connect to %s: %w", target, err)
-	}
-
-	session, err := client.NewSession()
-	if err != nil {
-		log.Error("Failed to create session for %s", svc1log.SafeParam("error", err.Error()))
-		return nil, fmt.Errorf("failed to create session for %s: %w", target, err)
-	}
-
-	log.Debug("Running a simple command on %s to test password authentication", svc1log.SafeParam("target", target))
-	err = session.Run("true")
-	if err != nil {
-		log.Error("Password authentication failed for %s", svc1log.SafeParam("error", err.Error()))
-		return nil, fmt.Errorf("password authentication failed for %s: %w", target, err)
-	}
-
-	err = session.Close()
-	if err != nil {
-		log.Error("Failed to close session for %s", svc1log.SafeParam("error", err.Error()))
-		return nil, fmt.Errorf("failed to close session for %s: %w", target, err)
-	}
-
-	err = client.Close()
-	if err != nil {
-		log.Error("Failed to close client for %s", svc1log.SafeParam("error", err.Error()))
-		return nil, fmt.Errorf("failed to close client for %s: %w", target, err)
-	}
-
-	fallback := true
-	log.Debug("Password authentication supported for %s", svc1log.SafeParam("target", target))
-	return &fallback, nil
+	return nil, fmt.Errorf("discover SSH authentication methods: %w", err)
 }

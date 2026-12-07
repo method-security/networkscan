@@ -24,9 +24,8 @@ type LibraryEnumerateSSH struct{}
 //   b. Host Key Algorithms
 //   c. Ciphers
 //   d. MACs
-// 4. Check if password authentication is supported via x/crypto/ssh library
-//   a. Send a simple command with test:test username and password
-//   b. Analyse errors to check if password authentication is supported
+// 4. Query advertised authentication methods for username "method" using "none".
+//   a. No passwords, keys, sessions, or commands are sent.
 // 5. Return the details
 //   a. Version
 //   b. Key Exchange Algorithms
@@ -76,18 +75,12 @@ func (s *LibraryEnumerateSSH) EnumerateTarget(ctx context.Context, target string
 	fullASCII := version + rawASCII
 	serverInfo.RawAscii = &fullASCII
 	setAlgorithmCapabilities(&serverInfo, kex)
-	if len(serverInfo.HostKeyAlgos) > 0 {
-		serverInfo.SupportedAuthMethods = []commonprotocolfern.SshAuthMethod{commonprotocolfern.SshAuthMethodPublicKey}
-	}
-
-	// Check if password authentication is supported
-	passwordSupported, err := passwordAuthSupported(ctx, target)
+	// Host keys describe server identity, not permitted user authentication.
+	authMethods, err := advertisedAuthMethods(ctx, target)
 	if err != nil {
 		errors = append(errors, err.Error())
 	}
-	if passwordSupported != nil && *passwordSupported {
-		serverInfo.SupportedAuthMethods = append(serverInfo.SupportedAuthMethods, commonprotocolfern.SshAuthMethodPassword)
-	}
+	serverInfo.SupportedAuthMethods = authMethods
 
 	// Set the server info in the details
 	details.ServerInfo = &serverInfo
