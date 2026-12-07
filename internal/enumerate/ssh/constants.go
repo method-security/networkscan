@@ -4,76 +4,68 @@ import (
 	commonprotocolfern "github.com/Method-Security/networkscan/generated/go/common/protocol"
 )
 
+// Recognized wire names from https://www.iana.org/assignments/ssh-parameters/
+// and https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.
+// Extension markers are excluded; legacy enum values are retained in the schema only.
 var (
-
-	// Key Exchange Algorithms mapped to their enum values
 	commonKeyExchangeAlgos = map[string]commonprotocolfern.KeyExchangeAlgorithm{
-		"sntrup761x25519-sha512@openssh.com":   commonprotocolfern.KeyExchangeAlgorithmSntrup761X25519Sha512Openssh,
-		"curve25519-sha256":                    commonprotocolfern.KeyExchangeAlgorithmCurve25519Sha256,
-		"curve25519-sha256@libssh.org":         commonprotocolfern.KeyExchangeAlgorithmCurve25519Sha256Libssh,
-		"ecdh-sha2-nistp256":                   commonprotocolfern.KeyExchangeAlgorithmEcdhsha2Nistp256,
-		"ecdh-sha2-nistp384":                   commonprotocolfern.KeyExchangeAlgorithmEcdhsha2Nistp384,
-		"ecdh-sha2-nistp521":                   commonprotocolfern.KeyExchangeAlgorithmEcdhsha2Nistp521,
-		"ecdh-sha2-nistp224":                   commonprotocolfern.KeyExchangeAlgorithmEcdhsha2Nistp224,
-		"diffie-hellman-group-exchange-sha256": commonprotocolfern.KeyExchangeAlgorithmDiffiehellmangroupexchangesha256,
-		"diffie-hellman-group-exchange-sha512": commonprotocolfern.KeyExchangeAlgorithmDiffiehellmangroupexchangesha512,
-		"diffie-hellman-group16-sha512":        commonprotocolfern.KeyExchangeAlgorithmDiffiehellmangroup16Sha512,
-		"diffie-hellman-group18-sha512":        commonprotocolfern.KeyExchangeAlgorithmDiffiehellmangroup18Sha512,
-		"diffie-hellman-group14-sha256":        commonprotocolfern.KeyExchangeAlgorithmDiffiehellmangroup14Sha256,
-		"diffie-hellman-group14-sha512":        commonprotocolfern.KeyExchangeAlgorithmDiffiehellmangroup14Sha512,
-		"diffie-hellman-group1-sha1":           commonprotocolfern.KeyExchangeAlgorithmDiffiehellmangroup1Sha1, // Deprecated
-		"diffie-hellman-group1-sha256":         commonprotocolfern.KeyExchangeAlgorithmDiffiehellmangroup1Sha256,
-		"kex-strict-s-v00@openssh.com":         commonprotocolfern.KeyExchangeAlgorithmKexstrictsv00Openssh,
-		"x25519-sha256@libssh.org":             commonprotocolfern.KeyExchangeAlgorithmX25519Sha256Libssh,
-		"x448-sha512@openssh.com":              commonprotocolfern.KeyExchangeAlgorithmX448Sha512Openssh,
-		"curve25519-sha512@openssh.com":        commonprotocolfern.KeyExchangeAlgorithmCurve25519Sha512Openssh,
+		"sntrup761x25519-sha512@openssh.com":   "SNTRUP761_X25519_SHA512_OPENSSH",
+		"sntrup761x25519-sha512":               "SNTRUP761_X25519_SHA512",
+		"mlkem768x25519-sha256":                "MLKEM768_X25519_SHA256",
+		"curve25519-sha256":                    "CURVE25519_SHA256",
+		"curve25519-sha256@libssh.org":         "CURVE25519_SHA256_LIBSSH",
+		"curve448-sha512":                      "CURVE448_SHA512",
+		"ecdh-sha2-nistp256":                   "ECDH_SHA2_NISTP256",
+		"ecdh-sha2-nistp384":                   "ECDH_SHA2_NISTP384",
+		"ecdh-sha2-nistp521":                   "ECDH_SHA2_NISTP521",
+		"diffie-hellman-group-exchange-sha1":   "DIFFIE_HELLMAN_GROUP_EXCHANGE_SHA1",
+		"diffie-hellman-group-exchange-sha256": "DIFFIE_HELLMAN_GROUP_EXCHANGE_SHA256",
+		"diffie-hellman-group1-sha1":           "DIFFIE_HELLMAN_GROUP1_SHA1",
+		"diffie-hellman-group14-sha1":          "DIFFIE_HELLMAN_GROUP14_SHA1",
+		"diffie-hellman-group14-sha256":        "DIFFIE_HELLMAN_GROUP14_SHA256",
+		"diffie-hellman-group15-sha512":        "DIFFIE_HELLMAN_GROUP15_SHA512",
+		"diffie-hellman-group16-sha512":        "DIFFIE_HELLMAN_GROUP16_SHA512",
+		"diffie-hellman-group17-sha512":        "DIFFIE_HELLMAN_GROUP17_SHA512",
+		"diffie-hellman-group18-sha512":        "DIFFIE_HELLMAN_GROUP18_SHA512",
 	}
-
-	// Host Key Algorithms mapped to their enum values
 	commonHostKeyAlgos = map[string]commonprotocolfern.HostKeyAlgorithm{
-		"ssh-dss":             commonprotocolfern.HostKeyAlgorithmSshdss, // Deprecated
-		"ssh-rsa":             commonprotocolfern.HostKeyAlgorithmSshrsa, // Deprecated (SHA-1)
-		"rsa-sha2-256":        commonprotocolfern.HostKeyAlgorithmRsasha2256,
-		"rsa-sha2-512":        commonprotocolfern.HostKeyAlgorithmRsasha2512,
-		"ecdsa-sha2-nistp256": commonprotocolfern.HostKeyAlgorithmEcdsasha2Nistp256,
-		"ecdsa-sha2-nistp384": commonprotocolfern.HostKeyAlgorithmEcdsasha2Nistp384,
-		"ecdsa-sha2-nistp521": commonprotocolfern.HostKeyAlgorithmEcdsasha2Nistp521,
-		"ecdsa-sha2-nistp224": commonprotocolfern.HostKeyAlgorithmEcdsasha2Nistp224,
-		"ed25519-sha256":      commonprotocolfern.HostKeyAlgorithmEd25519Sha256,
+		"ssh-dss":             "SSH_DSS",
+		"ssh-rsa":             "SSH_RSA",
+		"ssh-ed25519":         "SSH_ED25519",
+		"ssh-ed448":           "SSH_ED448",
+		"rsa-sha2-256":        "RSA_SHA2_256",
+		"rsa-sha2-512":        "RSA_SHA2_512",
+		"ecdsa-sha2-nistp256": "ECDSA_SHA2_NISTP256",
+		"ecdsa-sha2-nistp384": "ECDSA_SHA2_NISTP384",
+		"ecdsa-sha2-nistp521": "ECDSA_SHA2_NISTP521",
 	}
-
-	// Cipher Algorithms mapped to their enum values
 	commonCiphers = map[string]commonprotocolfern.CipherAlgorithm{
-		"chacha20-poly1305@openssh.com": commonprotocolfern.CipherAlgorithmChacha20Poly1305Openssh,
-		"aes128-ctr":                    commonprotocolfern.CipherAlgorithmAes128Ctr,
-		"aes192-ctr":                    commonprotocolfern.CipherAlgorithmAes192Ctr,
-		"aes256-ctr":                    commonprotocolfern.CipherAlgorithmAes256Ctr,
-		"aes128-gcm@openssh.com":        commonprotocolfern.CipherAlgorithmAes128Gcmopenssh,
-		"aes256-gcm@openssh.com":        commonprotocolfern.CipherAlgorithmAes256Gcmopenssh,
-		"3des-ede3-cbc":                 commonprotocolfern.CipherAlgorithmThreedescbc,
-		"aes128-cbc":                    commonprotocolfern.CipherAlgorithmAes128Cbc,
-		"aes192-cbc":                    commonprotocolfern.CipherAlgorithmAes192Cbc,
-		"aes256-cbc":                    commonprotocolfern.CipherAlgorithmAes256Cbc,
-		"blowfish-cbc":                  commonprotocolfern.CipherAlgorithmBlowfishcbc,
-		"aes128-cbc@openssl.com":        commonprotocolfern.CipherAlgorithmAes128Cbcopenssl,
+		"chacha20-poly1305@openssh.com": "CHACHA20_POLY1305_OPENSSH",
+		"aes128-ctr":                    "AES_128_CTR",
+		"aes192-ctr":                    "AES_192_CTR",
+		"aes256-ctr":                    "AES_256_CTR",
+		"aes128-cbc":                    "AES_128_CBC",
+		"aes192-cbc":                    "AES_192_CBC",
+		"aes256-cbc":                    "AES_256_CBC",
+		"aes128-gcm@openssh.com":        "AES_128_GCM_OPENSSH",
+		"aes256-gcm@openssh.com":        "AES_256_GCM_OPENSSH",
+		"3des-cbc":                      "TRIPLE_DES_CBC",
+		"blowfish-cbc":                  "BLOWFISH_CBC",
 	}
-
-	// MAC Algorithms mapped to their enum values
 	commonMACs = map[string]commonprotocolfern.MacAlgorithm{
-		"umac-1":                        commonprotocolfern.MacAlgorithmUmac1,
-		"umac-64-etm@openssh.com":       commonprotocolfern.MacAlgorithmUmac64Etmopenssh,
-		"umac-128-etm@openssh.com":      commonprotocolfern.MacAlgorithmUmac128Etmopenssh,
-		"hmac-sha2-256-etm@openssh.com": commonprotocolfern.MacAlgorithmHmacsha2256Etmopenssh,
-		"hmac-sha2-512-etm@openssh.com": commonprotocolfern.MacAlgorithmHmacsha2512Etmopenssh,
-		"hmac-sha1-etm@openssh.com":     commonprotocolfern.MacAlgorithmHmacsha1Etmopenssh,
-		"umac-64@openssh.com":           commonprotocolfern.MacAlgorithmUmac64Openssh,
-		"umac-128@openssh.com":          commonprotocolfern.MacAlgorithmUmac128Openssh,
-		"hmac-sha2-256":                 commonprotocolfern.MacAlgorithmHmacsha2256,
-		"hmac-sha2-512":                 commonprotocolfern.MacAlgorithmHmacsha2512,
-		"hmac-sha1":                     commonprotocolfern.MacAlgorithmHmacsha1,
-		"hmac-md5":                      commonprotocolfern.MacAlgorithmHmacmd5,
-		"hmac-ripemd160":                commonprotocolfern.MacAlgorithmHmacripemd160,
-		"hmac-sha3-256":                 commonprotocolfern.MacAlgorithmHmacsha3256,
-		"hmac-sha3-512":                 commonprotocolfern.MacAlgorithmHmacsha3512,
+		"umac-64@openssh.com":           "UMAC_64_OPENSSH",
+		"umac-128@openssh.com":          "UMAC_128_OPENSSH",
+		"umac-64-etm@openssh.com":       "UMAC_64_ETM_OPENSSH",
+		"umac-128-etm@openssh.com":      "UMAC_128_ETM_OPENSSH",
+		"hmac-sha2-256":                 "HMAC_SHA2_256",
+		"hmac-sha2-512":                 "HMAC_SHA2_512",
+		"hmac-sha2-256-etm@openssh.com": "HMAC_SHA2_256_ETM_OPENSSH",
+		"hmac-sha2-512-etm@openssh.com": "HMAC_SHA2_512_ETM_OPENSSH",
+		"hmac-sha1":                     "HMAC_SHA1",
+		"hmac-sha1-96":                  "HMAC_SHA1_96",
+		"hmac-sha1-etm@openssh.com":     "HMAC_SHA1_ETM_OPENSSH",
+		"hmac-md5":                      "HMAC_MD5",
+		"hmac-md5-96":                   "HMAC_MD5_96",
+		"hmac-ripemd160":                "HMAC_RIPEMD160",
 	}
 )

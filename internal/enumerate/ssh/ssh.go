@@ -1,7 +1,9 @@
 package ssh
 
 import (
+	"bufio"
 	"context"
+	"time"
 
 	commonprotocolfern "github.com/Method-Security/networkscan/generated/go/common/protocol"
 	enumeratefern "github.com/Method-Security/networkscan/generated/go/enumerate"
@@ -47,34 +49,33 @@ func (s *LibraryEnumerateSSH) EnumerateTarget(ctx context.Context, target string
 	}
 	defer func() { _ = conn.Close() }()
 
-	// Get SSH Banner
-	version, versionASCII, err := getSSHVersion(ctx, conn)
+	// DialContext does not bound subsequent reads: set a deadline and close on cancellation.
+	if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		errors = append(errors, err.Error())
+		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
+	}
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+	if _, err := conn.Write([]byte("SSH-2.0-GoSSHScanner\r\n")); err != nil {
+		errors = append(errors, err.Error())
+		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
+	}
+	reader := bufio.NewReader(conn)
+	version, err := readSSHVersion(reader)
 	if err != nil {
 		errors = append(errors, err.Error())
 		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
 	}
-	if version == nil {
-		errors = append(errors, "SSH version is nil")
-		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
-	}
-	serverInfo.ServerVersion = version
-
-	// Perform SSH handshake to extract KEX data
-	rawASCII, err := getSSHAlgorithms(ctx, conn)
+	serverInfo.ServerVersion = &version
+	details.ServerInfo = &serverInfo
+	kex, rawASCII, err := readKexInit(reader)
 	if err != nil {
 		errors = append(errors, err.Error())
 		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
 	}
-
-	fullASCII := rawASCII
-	if versionASCII != nil {
-		fullASCII = *versionASCII + fullASCII
-	}
+	fullASCII := version + rawASCII
 	serverInfo.RawAscii = &fullASCII
-	serverInfo.SupportedKex = extractAlgorithms(fullASCII, commonKeyExchangeAlgos)
-	serverInfo.HostKeyAlgos = extractAlgorithms(fullASCII, commonHostKeyAlgos)
-	serverInfo.SupportedCiphers = extractAlgorithms(fullASCII, commonCiphers)
-	serverInfo.SupportedMacs = extractAlgorithms(fullASCII, commonMACs)
+	setAlgorithmCapabilities(&serverInfo, kex)
 	if len(serverInfo.HostKeyAlgos) > 0 {
 		serverInfo.SupportedAuthMethods = []commonprotocolfern.SshAuthMethod{commonprotocolfern.SshAuthMethodPublicKey}
 	}
