@@ -7,73 +7,67 @@ types:
 
   HostKeyAlgorithm:
     enum:
-      - SSHDSS
-      - SSHRSA
-      - RSASHA2256
-      - RSASHA2512
-      - ECDSASHA2NISTP256
-      - ECDSASHA2NISTP384
-      - ECDSASHA2NISTP521
-      - SSHED25519
-      - ECDSASHA2NISTP224
-      - ED25519SHA256
+      - SSH_DSS
+      - SSH_RSA
+      - SSH_ED25519
+      - SSH_ED448
+      - RSA_SHA2_256
+      - RSA_SHA2_512
+      - ECDSA_SHA2_NISTP256
+      - ECDSA_SHA2_NISTP384
+      - ECDSA_SHA2_NISTP521
 
   KeyExchangeAlgorithm:
     enum:
-      - SNTRUP761X25519SHA512OPENSSH
-      - CURVE25519SHA256
-      - CURVE25519SHA256LIBSSH
-      - ECDHSHA2NISTP256
-      - ECDHSHA2NISTP384
-      - ECDHSHA2NISTP521
-      - ECDHSHA2NISTP224
-      - DIFFIEHELLMANGROUPEXCHANGESHA256
-      - DIFFIEHELLMANGROUPEXCHANGESHA512
-      - DIFFIEHELLMANGROUP16SHA512
-      - DIFFIEHELLMANGROUP18SHA512
-      - DIFFIEHELLMANGROUP14SHA256
-      - DIFFIEHELLMANGROUP14SHA512
-      - DIFFIEHELLMANGROUP1SHA1
-      - DIFFIEHELLMANGROUP1SHA256
-      - KEXSTRICTSV00OPENSSH
-      - X25519SHA256LIBSSH
-      - X448SHA512OPENSSH
-      - CURVE25519SHA512OPENSSH
+      - SNTRUP761_X25519_SHA512_OPENSSH
+      - SNTRUP761_X25519_SHA512
+      - MLKEM768_X25519_SHA256
+      - CURVE25519_SHA256
+      - CURVE25519_SHA256_LIBSSH
+      - CURVE448_SHA512
+      - ECDH_SHA2_NISTP256
+      - ECDH_SHA2_NISTP384
+      - ECDH_SHA2_NISTP521
+      - DIFFIE_HELLMAN_GROUP_EXCHANGE_SHA1
+      - DIFFIE_HELLMAN_GROUP_EXCHANGE_SHA256
+      - DIFFIE_HELLMAN_GROUP1_SHA1
+      - DIFFIE_HELLMAN_GROUP14_SHA1
+      - DIFFIE_HELLMAN_GROUP14_SHA256
+      - DIFFIE_HELLMAN_GROUP15_SHA512
+      - DIFFIE_HELLMAN_GROUP16_SHA512
+      - DIFFIE_HELLMAN_GROUP17_SHA512
+      - DIFFIE_HELLMAN_GROUP18_SHA512
 
   CipherAlgorithm:
     enum:
-      - CHACHA20POLY1305OPENSSH
-      - AES128CTR
-      - AES192CTR
-      - AES256CTR
-      - AES128GCMOPENSSH
-      - AES256GCMOPENSSH
-      - AES128CBC
-      - AES192CBC
-      - AES256CBC
-      - THREEDESCBC
-      - BLOWFISHCBC
-      - AES128CBCOPENSSL
-      - AES128GCM
-      - AES256GCM
+      - CHACHA20_POLY1305_OPENSSH
+      - AES_128_CTR
+      - AES_192_CTR
+      - AES_256_CTR
+      - AES_128_CBC
+      - AES_192_CBC
+      - AES_256_CBC
+      - AES_128_GCM_OPENSSH
+      - AES_256_GCM_OPENSSH
+      - TRIPLE_DES_CBC
+      - BLOWFISH_CBC
 
   MACAlgorithm:
     enum:
-      - UMAC1
-      - UMAC64ETMOPENSSH
-      - UMAC128ETMOPENSSH
-      - HMACSHA2256ETMOPENSSH
-      - HMACSHA2512ETMOPENSSH
-      - HMACSHA1ETMOPENSSH
-      - UMAC64OPENSSH
-      - UMAC128OPENSSH
-      - HMACSHA2256
-      - HMACSHA2512
-      - HMACSHA1
-      - HMACMD5
-      - HMACRIPEMD160
-      - HMACSHA3256
-      - HMACSHA3512
+      - UMAC_64_OPENSSH
+      - UMAC_128_OPENSSH
+      - UMAC_64_ETM_OPENSSH
+      - UMAC_128_ETM_OPENSSH
+      - HMAC_SHA2_256
+      - HMAC_SHA2_512
+      - HMAC_SHA2_256_ETM_OPENSSH
+      - HMAC_SHA2_512_ETM_OPENSSH
+      - HMAC_SHA1
+      - HMAC_SHA1_96
+      - HMAC_SHA1_ETM_OPENSSH
+      - HMAC_MD5
+      - HMAC_MD5_96
+      - HMAC_RIPEMD160
 
   # Core SSH Protocol Objects
   SshServerInfo:
@@ -83,11 +77,15 @@ types:
       target: optional<string>
 
       # Protocol capabilities
+      # Methods advertised for username "method" in response to a "none" request.
+      # This is not a credential test or a server-wide authentication policy.
       supportedAuthMethods: optional<list<SshAuthMethod>>
       supportedCiphers: optional<list<CipherAlgorithm>>
       supportedMacs: optional<list<MACAlgorithm>>
       supportedKex: optional<list<KeyExchangeAlgorithm>>
       hostKeyAlgos: optional<list<HostKeyAlgorithm>>
+
+      strictKexSupported: optional<boolean>
 
       # Raw protocol information
       rawASCII: optional<string>

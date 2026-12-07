@@ -1,7 +1,9 @@
 package ssh
 
 import (
+	"bufio"
 	"context"
+	"time"
 
 	commonprotocolfern "github.com/Method-Security/networkscan/generated/go/common/protocol"
 	enumeratefern "github.com/Method-Security/networkscan/generated/go/enumerate"
@@ -22,9 +24,8 @@ type LibraryEnumerateSSH struct{}
 //   b. Host Key Algorithms
 //   c. Ciphers
 //   d. MACs
-// 4. Check if password authentication is supported via x/crypto/ssh library
-//   a. Send a simple command with test:test username and password
-//   b. Analyse errors to check if password authentication is supported
+// 4. Query advertised authentication methods for username "method" using "none".
+//   a. No passwords, keys, sessions, or commands are sent.
 // 5. Return the details
 //   a. Version
 //   b. Key Exchange Algorithms
@@ -47,46 +48,39 @@ func (s *LibraryEnumerateSSH) EnumerateTarget(ctx context.Context, target string
 	}
 	defer func() { _ = conn.Close() }()
 
-	// Get SSH Banner
-	version, versionASCII, err := getSSHVersion(ctx, conn)
+	// DialContext does not bound subsequent reads: set a deadline and close on cancellation.
+	if err := conn.SetDeadline(time.Now().Add(30 * time.Second)); err != nil {
+		errors = append(errors, err.Error())
+		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
+	}
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+	if _, err := conn.Write([]byte("SSH-2.0-GoSSHScanner\r\n")); err != nil {
+		errors = append(errors, err.Error())
+		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
+	}
+	reader := bufio.NewReader(conn)
+	version, err := readSSHVersion(reader)
 	if err != nil {
 		errors = append(errors, err.Error())
 		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
 	}
-	if version == nil {
-		errors = append(errors, "SSH version is nil")
-		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
-	}
-	serverInfo.ServerVersion = version
-
-	// Perform SSH handshake to extract KEX data
-	rawASCII, err := getSSHAlgorithms(ctx, conn)
+	serverInfo.ServerVersion = &version
+	details.ServerInfo = &serverInfo
+	kex, rawASCII, err := readKexInit(reader)
 	if err != nil {
 		errors = append(errors, err.Error())
 		return &enumeratefern.EnumerateServiceDetails{EnumerateSshDetails: &details}, errors
 	}
-
-	fullASCII := rawASCII
-	if versionASCII != nil {
-		fullASCII = *versionASCII + fullASCII
-	}
+	fullASCII := version + rawASCII
 	serverInfo.RawAscii = &fullASCII
-	serverInfo.SupportedKex = extractAlgorithms(fullASCII, commonKeyExchangeAlgos)
-	serverInfo.HostKeyAlgos = extractAlgorithms(fullASCII, commonHostKeyAlgos)
-	serverInfo.SupportedCiphers = extractAlgorithms(fullASCII, commonCiphers)
-	serverInfo.SupportedMacs = extractAlgorithms(fullASCII, commonMACs)
-	if len(serverInfo.HostKeyAlgos) > 0 {
-		serverInfo.SupportedAuthMethods = []commonprotocolfern.SshAuthMethod{commonprotocolfern.SshAuthMethodPublicKey}
-	}
-
-	// Check if password authentication is supported
-	passwordSupported, err := passwordAuthSupported(ctx, target)
+	setAlgorithmCapabilities(&serverInfo, kex)
+	// Host keys describe server identity, not permitted user authentication.
+	authMethods, err := advertisedAuthMethods(ctx, target)
 	if err != nil {
 		errors = append(errors, err.Error())
 	}
-	if passwordSupported != nil && *passwordSupported {
-		serverInfo.SupportedAuthMethods = append(serverInfo.SupportedAuthMethods, commonprotocolfern.SshAuthMethodPassword)
-	}
+	serverInfo.SupportedAuthMethods = authMethods
 
 	// Set the server info in the details
 	details.ServerInfo = &serverInfo
