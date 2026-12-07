@@ -6,7 +6,7 @@ import (
 
 // Recognized wire names from https://www.iana.org/assignments/ssh-parameters/
 // and https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.
-// Extension markers are excluded; legacy enum values are retained in the schema only.
+// Extension markers are excluded from algorithm catalogs.
 var (
 	commonKeyExchangeAlgos = map[string]commonprotocolfern.KeyExchangeAlgorithm{
 		"sntrup761x25519-sha512@openssh.com":   "SNTRUP761_X25519_SHA512_OPENSSH",

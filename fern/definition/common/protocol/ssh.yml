@@ -16,17 +16,6 @@ types:
       - ECDSA_SHA2_NISTP256
       - ECDSA_SHA2_NISTP384
       - ECDSA_SHA2_NISTP521
-      # Legacy identifiers are retained for decoding historical reports; no longer emitted.
-      - SSHDSS
-      - SSHRSA
-      - RSASHA2256
-      - RSASHA2512
-      - ECDSASHA2NISTP256
-      - ECDSASHA2NISTP384
-      - ECDSASHA2NISTP521
-      - SSHED25519
-      - ECDSASHA2NISTP224
-      - ED25519SHA256
 
   KeyExchangeAlgorithm:
     enum:
@@ -48,26 +37,6 @@ types:
       - DIFFIE_HELLMAN_GROUP16_SHA512
       - DIFFIE_HELLMAN_GROUP17_SHA512
       - DIFFIE_HELLMAN_GROUP18_SHA512
-      # Legacy identifiers are retained for decoding historical reports; no longer emitted.
-      - SNTRUP761X25519SHA512OPENSSH
-      - CURVE25519SHA256
-      - CURVE25519SHA256LIBSSH
-      - ECDHSHA2NISTP256
-      - ECDHSHA2NISTP384
-      - ECDHSHA2NISTP521
-      - ECDHSHA2NISTP224
-      - DIFFIEHELLMANGROUPEXCHANGESHA256
-      - DIFFIEHELLMANGROUPEXCHANGESHA512
-      - DIFFIEHELLMANGROUP16SHA512
-      - DIFFIEHELLMANGROUP18SHA512
-      - DIFFIEHELLMANGROUP14SHA256
-      - DIFFIEHELLMANGROUP14SHA512
-      - DIFFIEHELLMANGROUP1SHA1
-      - DIFFIEHELLMANGROUP1SHA256
-      - KEXSTRICTSV00OPENSSH
-      - X25519SHA256LIBSSH
-      - X448SHA512OPENSSH
-      - CURVE25519SHA512OPENSSH
 
   CipherAlgorithm:
     enum:
@@ -82,21 +51,6 @@ types:
       - AES_256_GCM_OPENSSH
       - TRIPLE_DES_CBC
       - BLOWFISH_CBC
-      # Legacy identifiers are retained for decoding historical reports; no longer emitted.
-      - CHACHA20POLY1305OPENSSH
-      - AES128CTR
-      - AES192CTR
-      - AES256CTR
-      - AES128GCMOPENSSH
-      - AES256GCMOPENSSH
-      - AES128CBC
-      - AES192CBC
-      - AES256CBC
-      - THREEDESCBC
-      - BLOWFISHCBC
-      - AES128CBCOPENSSL
-      - AES128GCM
-      - AES256GCM
 
   MACAlgorithm:
     enum:
@@ -114,22 +68,6 @@ types:
       - HMAC_MD5
       - HMAC_MD5_96
       - HMAC_RIPEMD160
-      # Legacy identifiers are retained for decoding historical reports; no longer emitted.
-      - UMAC1
-      - UMAC64ETMOPENSSH
-      - UMAC128ETMOPENSSH
-      - HMACSHA2256ETMOPENSSH
-      - HMACSHA2512ETMOPENSSH
-      - HMACSHA1ETMOPENSSH
-      - UMAC64OPENSSH
-      - UMAC128OPENSSH
-      - HMACSHA2256
-      - HMACSHA2512
-      - HMACSHA1
-      - HMACMD5
-      - HMACRIPEMD160
-      - HMACSHA3256
-      - HMACSHA3512
 
   # Core SSH Protocol Objects
   SshServerInfo:

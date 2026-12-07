@@ -150,8 +150,8 @@ func TestCatalogMatchesGeneratedSchema(t *testing.T) {
 	checkCatalog(t, commonHostKeyAlgos, commonprotocolfern.NewHostKeyAlgorithmFromString)
 	checkCatalog(t, commonCiphers, commonprotocolfern.NewCipherAlgorithmFromString)
 	checkCatalog(t, commonMACs, commonprotocolfern.NewMacAlgorithmFromString)
-	if _, err := commonprotocolfern.NewKeyExchangeAlgorithmFromString("CURVE25519SHA256"); err != nil {
-		t.Fatal("historical report identifiers must remain readable", err)
+	if _, err := commonprotocolfern.NewKeyExchangeAlgorithmFromString("CURVE25519SHA256"); err == nil {
+		t.Fatal("legacy algorithm identifiers must not be accepted")
 	}
 }
 
