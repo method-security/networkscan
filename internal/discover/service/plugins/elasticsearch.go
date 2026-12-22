@@ -33,17 +33,22 @@ func (ElasticsearchFingerprinter) Detect(ctx context.Context, ip net.IP, port in
 		version := productString(v, "number")
 		branded := r.Header.Get("X-Elastic-Product") == "Elasticsearch"
 		legacy := productString(o, "tagline") == "You Know, for Search" && productString(o, "cluster_name") != "" && version != "" && productString(v, "lucene_version") != ""
-		authRequired := isElasticsearchSecurityException(r.StatusCode, o)
-		if !branded && !(r.StatusCode == 200 && legacy) && !authRequired {
+		securityException := isElasticsearchSecurityException(r.StatusCode, o)
+		if !branded && !(r.StatusCode == 200 && legacy) && !securityException {
 			continue
 		}
 		m := productFields(o, "name", "cluster_name", "cluster_uuid", "tagline")
 		for k, value := range productFields(v, "build_flavor", "build_type", "build_hash", "build_date", "lucene_version") {
 			m[k] = value
 		}
-		if authRequired {
-			m["authRequired"] = "true"
+		if securityException {
 			m["errorType"] = "security_exception"
+			m["errorMsg"] = productString(productJSON(o["error"]), "reason")
+			// A 403 can deny an already authenticated or anonymous user.
+			// Only a 401 establishes an authentication requirement.
+			if r.StatusCode == http.StatusUnauthorized {
+				m["authRequired"] = "true"
+			}
 		}
 		return productHTTPResult(host, ip, port, secure, common.ProtocolTypeElasticsearch, "elasticsearch", version, r, m), nil
 	}

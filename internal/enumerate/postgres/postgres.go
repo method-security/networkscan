@@ -108,16 +108,8 @@ func (p *LibraryEnumeratePostgres) EnumerateTarget(ctx context.Context, target s
 		details.SslRequired = sslRequired
 	}
 	if startupErr != nil {
-		// Only record the error if we received no useful data.  Two cases produce
-		// an expected (non-failure) error:
-		//   1. The server sent ParameterStatus/AuthenticationOk (trust) and then
-		//      closed before BackendKeyData/ReadyForQuery — probeStartup returns
-		//      "startup probe ended unexpectedly" but we have version/auth data.
-		//   2. The server sent an ErrorResponse "no pg_hba.conf entry … SSL off",
-		//      setting sslRequired=true — the error is the detection mechanism,
-		//      not a failure.  Without this guard the SSL-required detection would
-		//      be reported as an enumeration error even though we successfully
-		//      determined that the server requires SSL.
+		// Partial startup data or an explicit SSL requirement can still be useful.
+		// HBA rejection alone supplies neither: retain that error for the caller.
 		gotData := serverVersion != "" || serverEncoding != "" || authMethod != "" ||
 			integerDatetimes != nil || timeZone != "" || sslRequired != nil
 		if gotData {
@@ -335,18 +327,11 @@ func probeStartup(ctx context.Context, addr string, timeout time.Duration) (serv
 			}
 		case 'E': // ErrorResponse
 			errMsg := parseErrorMessage(body)
-			// Set sslRequired only when the error message indicates the server
-			// rejected the connection because SSL was not used.  Two canonical forms:
-			//   - PG 14 and earlier: "no pg_hba.conf entry for … SSL off"
-			//   - PG 15+: "no pg_hba.conf entry for … no encryption"
-			// Exclude messages that merely mention SSL in a different context (e.g.
-			// "SSL is not enabled on the server", which means SSL is UNAVAILABLE
-			// rather than REQUIRED).
-			lowerErr := strings.ToLower(errMsg)
-			sslNotEnabled := strings.Contains(lowerErr, "ssl is not enabled") ||
-				strings.Contains(lowerErr, "ssl not enabled")
-			if (!sslNotEnabled && strings.Contains(lowerErr, "ssl")) ||
-				strings.Contains(lowerErr, "no encryption") {
+			// HBA errors describe this rejected connection, not the server's SSL
+			// policy. Only recognize explicit requirements, never incidental SSL
+			// mentions (including user/database names or "no encryption").
+			switch strings.ToLower(strings.TrimSpace(errMsg)) {
+			case "ssl required", "ssl is required", "ssl connection is required", "ssl connection is required. please specify ssl options and retry.":
 				req := true
 				sslRequired = &req
 			}
