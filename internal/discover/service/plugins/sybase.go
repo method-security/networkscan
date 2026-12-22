@@ -77,7 +77,9 @@ func sybasePreauthError(b []byte) (map[string]string, error) {
 	p += size
 	// The documented error number is locale independent; the message is evidence,
 	// not a signature. No login attempt is needed to elicit this error.
-	meta := map[string]string{"authRequired": "true", "errorCode": strconv.FormatUint(uint64(code), 10), "errorMsg": message,
+	// Error 1621 rejects the packet order; it does not establish whether
+	// credentials would be required by a valid login.
+	meta := map[string]string{"errorCode": strconv.FormatUint(uint64(code), 10), "errorMsg": message,
 		"cpes": "[cpe:2.3:a:sybase:adaptive_server_enterprise:*:*:*:*:*:*:*:*]"}
 	for _, key := range []string{"serverName", "procedure"} {
 		if p >= len(payload) {

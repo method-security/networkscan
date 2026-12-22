@@ -8,7 +8,6 @@ import (
 	"io"
 	"net"
 	"strconv"
-	"strings"
 
 	"github.com/Method-Security/networkscan/generated/go/common"
 	discover "github.com/Method-Security/networkscan/generated/go/discover"
@@ -129,9 +128,9 @@ func postgresStartupReply(r io.Reader) (string, map[string]string, error) {
 			}
 			meta["sqlState"] = code
 			meta["errorMsg"] = fields['M']
-			if strings.HasPrefix(code, "28") {
-				meta["authRequired"] = "true"
-			}
+			// An authorization error (e.g. no matching HBA rule) does not
+			// establish an authentication requirement. Only Authentication
+			// messages above supply that evidence.
 			return version, meta, nil
 		default:
 			return "", nil, bad

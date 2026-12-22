@@ -24,7 +24,7 @@ types:
         docs: Whether the server accepted our SSLRequest (responded with 'S'). False if it responded with 'N'.
       sslRequired:
         type: optional<boolean>
-        docs: Whether the server requires SSL (responded to a non-SSL startup with an error referencing SSL).
+        docs: Whether the server explicitly requires SSL for the probed connection. Unset for ambiguous errors, including HBA rejections mentioning SSL off or no encryption.
       authMethod:
         type: optional<string>
         docs: Authentication method observed from the AuthenticationRequest message (e.g. scram-sha-256, md5, trust, gss, password).

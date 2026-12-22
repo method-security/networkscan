@@ -254,11 +254,11 @@ func TestNativeDatabaseLoopback(t *testing.T) {
 		{"postgres", PostgresFingerprinter{}, nativeDatabasePG('R', []byte{0, 0, 0, 5, 1, 2, 3, 4}), "", "authRequired", "true"},
 		{"postgres", PostgresFingerprinter{}, nativeDatabasePG('R', append([]byte{0, 0, 0, 10}, []byte("SCRAM-SHA-256\x00\x00")...)), "", "authenticationMethod", "10"},
 		{"postgres", PostgresFingerprinter{}, append(append(nativeDatabasePG('R', []byte{0, 0, 0, 0}), nativeDatabasePG('S', []byte("server_version\x0017.3\x00"))...), nativeDatabasePG('Z', []byte{'I'})...), "17.3", "authRequired", "false"},
-		{"postgres", PostgresFingerprinter{}, nativeDatabasePG('E', []byte("SFATAL\x00C28000\x00Mno pg_hba.conf entry\x00\x00")), "", "authRequired", "true"},
+		{"postgres", PostgresFingerprinter{}, nativeDatabasePG('E', []byte("SFATAL\x00C28000\x00Mno pg_hba.conf entry\x00\x00")), "", "sqlState", "28000"},
 		{"db2", DB2Fingerprinter{}, nativeDatabaseDRDA(), "11.5.0", "serverName", "LABDB"},
 		{"firebird", FirebirdFingerprinter{}, nativeDatabaseFirebird(3, 0x800c), "", "protocol_version", "32780"},
 		{"firebird", FirebirdFingerprinter{}, nativeDatabaseFirebird(98, 0x8012), "", "authRequired", "true"},
-		{"sybase", SybaseFingerprinter{}, nativeDatabaseSybase(), "", "authRequired", "true"},
+		{"sybase", SybaseFingerprinter{}, nativeDatabaseSybase(), "", "errorCode", "1621"},
 		{"redis", RedisTLSFingerprinter{}, []byte(fmt.Sprintf("$%d\r\n%s\r\n", len(info), info)), "7.4.1", "authRequired", "false"},
 		{"redis", RedisTLSFingerprinter{}, []byte("-NOAUTH Authentication required.\r\n"), "", "authRequired", "true"},
 	}
